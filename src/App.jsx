@@ -23,6 +23,12 @@ function App() {
   const [isDeptOpen, setIsDeptOpen] = useState(false);
   const [deptSearch, setDeptSearch] = useState("");
 
+  // --- ניהול תת-מחלקות (קטגורית פריט) ---
+  const [selectedSubDept, setSelectedSubDept] = useState("all");
+  const [availableSubDepts, setAvailableSubDepts] = useState([]);
+  const [isSubDeptOpen, setIsSubDeptOpen] = useState(false);
+  const [subDeptSearch, setSubDeptSearch] = useState("");
+
   // --- ניהול סניפים (Dropdown חכם) ---
   const [selectedBranch, setSelectedBranch] = useState("all");
   const [availableBranches, setAvailableBranches] = useState([]);
@@ -60,6 +66,9 @@ function App() {
     setAvailableBranches(branches);
   }, []);
 
+  const handleSubDeptsLoaded = useCallback((subDepts) => {
+    setAvailableSubDepts(subDepts);
+  }, []);
   /**
    * שליחת לוג לפעולות משתמש
    */
@@ -76,29 +85,29 @@ function App() {
  * @param {string} action - תיאור הפעולה המבוצעת.
  * @param {Object} logData - נתוני השורה (שם טיפול, רופא, קוד).
  */
-/**
-   * שליחת לוג לגיליון גוגל
-   */
- const logAction = useCallback(async (userData, action, logData = {}) => {
-  const url = import.meta.env.VITE_LOG_SCRIPT_URL;
-  if (!url || !userData) return;
+  /**
+     * שליחת לוג לגיליון גוגל
+     */
+  const logAction = useCallback(async (userData, action, logData = {}) => {
+    const url = import.meta.env.VITE_LOG_SCRIPT_URL;
+    if (!url || !userData) return;
 
-  const payload = {
-    email: userData.email || "",
-    userName: userData.name || userData.given_name || "Unknown",
-    action: action,
-    itemName: String(logData.itemName || ""),
-    doctorName: String(logData.doctorName || ""),
-    itemCode: String(logData.itemCode || "")
-  };
+    const payload = {
+      email: userData.email || "",
+      userName: userData.name || userData.given_name || "Unknown",
+      action: action,
+      itemName: String(logData.itemName || ""),
+      doctorName: String(logData.doctorName || ""),
+      itemCode: String(logData.itemCode || "")
+    };
 
-  fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify(payload)
-  }).catch(e => console.warn("Log failed", e));
-}, []);
+    fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    }).catch(e => console.warn("Log failed", e));
+  }, []);
 
   /**
    * טיפול בהתחברות מוצלחת דרך Google
@@ -140,6 +149,11 @@ function App() {
   const filteredDepts = useMemo(() =>
     availableDepts.filter(d => d.toLowerCase().includes(deptSearch.toLowerCase())),
     [availableDepts, deptSearch]
+  );
+
+  const filteredSubDepts = useMemo(() =>
+    availableSubDepts.filter(s => s.toLowerCase().includes(subDeptSearch.toLowerCase())),
+    [availableSubDepts, subDeptSearch]
   );
 
   const filteredBranches = useMemo(() =>
@@ -215,6 +229,32 @@ function App() {
                 )}
               </div>
 
+              {/* פילטר תת-מחלקה (קטגוריה) */}
+              <div className="lg:col-span-3 relative">
+                <div className="relative group">
+                  <input
+                    type="text"
+                    className={`${selectStyle} focus:ring-[#007ea7] pr-10`}
+                    placeholder={selectedSubDept === "all" ? "חפש קטגוריה..." : selectedSubDept}
+                    value={isSubDeptOpen ? subDeptSearch : (selectedSubDept === "all" ? "" : selectedSubDept)}
+                    onFocus={() => { setIsSubDeptOpen(true); setSubDeptSearch(""); }}
+                    onChange={(e) => setSubDeptSearch(e.target.value)}
+                  />
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                </div>
+                {isSubDeptOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setIsSubDeptOpen(false)}></div>
+                    <ul className="absolute z-20 w-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-64 overflow-y-auto py-2 text-right">
+                      <li className="px-4 py-2 cursor-pointer font-bold border-b border-slate-50 hover:bg-slate-50 text-[#007ea7]" onClick={() => { setSelectedSubDept("all"); setIsSubDeptOpen(false); }}>כל הקטגוריות</li>
+                      {filteredSubDepts.map(sub => (
+                        <li key={sub} className="px-4 py-2 cursor-pointer text-sm hover:bg-[#007ea7]/5" onClick={() => { setSelectedSubDept(sub); setIsSubDeptOpen(false); }}>{sub}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+
               {/* פילטר סניף */}
               <div className="lg:col-span-3 relative">
                 <div className="relative group">
@@ -246,8 +286,10 @@ function App() {
               searchTerm={searchTerm}
               selectedInsurance={selectedInsurance}
               selectedDept={selectedDept}
+              selectedSubDept={selectedSubDept}
               selectedBranch={selectedBranch}
               onDeptsLoaded={handleDeptsLoaded}
+              onSubDeptsLoaded={handleSubDeptsLoaded}
               onBranchesLoaded={handleBranchesLoaded}
               isAuthenticated={isAuthenticated}
               user={user}

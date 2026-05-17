@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, UserRound, MapPin } from 'lucide-react';
+import { ChevronLeft, UserRound, MapPin, Tag } from 'lucide-react';
 
 /**
  * קומפוננטת שורה ברשימת הטיפולים.
@@ -11,11 +11,12 @@ import { ChevronLeft, UserRound, MapPin } from 'lucide-react';
  * @param {string} selectedInsurance - הקופה שנבחרה בסינון ("all", "clalit", etc.)
  */
 const TreatmentRow = ({ row, idx, formatPrice, onSelect, selectedInsurance = "all" }) => {
-  
+
   // בדיקות קיום נתונים לתצוגת תגיות
   const hasBranch = row[idx.branch] && row[idx.branch].trim() !== "" && row[idx.branch] !== "0";
   const hasDoctor = row[idx.doctor] && row[idx.doctor] !== "0" && row[idx.doctor].trim() !== "";
   const hasDept = row[idx.group] && row[idx.group] !== "0" && row[idx.group].trim() !== "";
+  const hasCategory = row[idx.category] && row[idx.category] !== "0" && row[idx.category].trim() !== "";
 
   // לוגיקת מחיר דינמית:
   // אם נבחרה קופה ספציפית, נציג את המחיר שלה. אם לא, נציג מחיר פרטי.
@@ -30,7 +31,7 @@ const TreatmentRow = ({ row, idx, formatPrice, onSelect, selectedInsurance = "al
     >
       {/* צד ימין: קוד ומידע טקסטואלי */}
       <div className="flex items-center gap-4">
-        
+
         {/* קוד פריט - עיצוב הילסון ב-Hover */}
         <div className="flex items-center justify-center w-10 h-10 text-xs font-bold transition-colors rounded-xl bg-slate-50 text-slate-400 group-hover:bg-[#002147] group-hover:text-[#D4AF37]">
           {row[idx.code] || '---'}
@@ -39,7 +40,7 @@ const TreatmentRow = ({ row, idx, formatPrice, onSelect, selectedInsurance = "al
         <div>
           {/* שורת תגיות (Badge Row) */}
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            
+
             {/* תגית סניף */}
             {hasBranch && (
               <span className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold text-[#475569] bg-slate-100 rounded">
@@ -54,7 +55,14 @@ const TreatmentRow = ({ row, idx, formatPrice, onSelect, selectedInsurance = "al
                 {row[idx.group]}
               </span>
             )}
-            
+
+            {/* תגית קטגוריה/תת-מחלקה */}
+            {hasCategory && (
+              <span className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold text-[#5a7d9a] bg-[#5a7d9a]/10 rounded">
+                <Tag size={10} />
+                {row[idx.category]}
+              </span>
+            )}
             {/* תגית רופא מטפל */}
             {hasDoctor && (
               <span className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold text-[#C5A059] bg-[#C5A059]/10 rounded">
@@ -63,7 +71,7 @@ const TreatmentRow = ({ row, idx, formatPrice, onSelect, selectedInsurance = "al
               </span>
             )}
           </div>
-          
+
           {/* שם הטיפול */}
           <h3 className="text-lg font-bold leading-tight text-[#002147]">
             {row[idx.name]}
@@ -82,11 +90,11 @@ const TreatmentRow = ({ row, idx, formatPrice, onSelect, selectedInsurance = "al
             {formatPrice(displayPrice)}
           </span>
         </div>
-        
+
         {/* אייקון חץ - אנימציה עדינה ב-Hover */}
-        <ChevronLeft 
-          size={18} 
-          className="transition-all transform text-slate-300 group-hover:text-[#D4AF37] group-hover:-translate-x-1" 
+        <ChevronLeft
+          size={18}
+          className="transition-all transform text-slate-300 group-hover:text-[#D4AF37] group-hover:-translate-x-1"
         />
       </div>
     </div>
