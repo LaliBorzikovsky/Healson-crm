@@ -2,6 +2,13 @@ import React from 'react';
 import { LogOut, User } from 'lucide-react';
 
 const Header = ({ user, onLogout }) => {
+  // בדיקה של שדות תמונה נפוצים
+  const imgSrc = user?.picture || user?.photoURL || user?.avatar || null;
+  const initials = user ? ((user.name || user.displayName || '').split(' ').map(s => s[0] || '').slice(0,2).join('')) : 'H';
+
+  // זמני: הלוג לקונסול יעזור לאבחון
+  console.log('Header user payload:', { user, imgSrc });
+
   return (
     /* 1. רקע לבן עם פס תחתון עבה בתכלת העמוק המקצועי */
     <header className="bg-white border-b-[5px] border-[#007ea7] shadow-lg relative overflow-hidden" dir="rtl">
@@ -33,7 +40,6 @@ const Header = ({ user, onLogout }) => {
 
         {/* צד שמאל: פרטי משתמש והתנתקות */}
         <div className="flex items-center gap-6">
-           {/* הצגת שם המשתמש אם הוא מחובר */}
            {user && (
              <div className="text-left border-l-2 border-gray-100 pl-6 hidden sm:block">
                 <span className="block text-[#002147] font-black text-lg leading-none">{user.name}</span>
@@ -45,20 +51,20 @@ const Header = ({ user, onLogout }) => {
                 </button>
              </div>
            )}
-           
-           {/* אלמנט הזהב - מציג את תמונת המשתמש מגוגל */}
+
+           {/* אלמנט הזהב - מציג תמונת המשתמש אם קיימת, אחרת ראשי תיבות */}
            <div className="relative group">
              <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#D4AF37] via-[#F4DF4E] to-[#C5A059] shadow-md flex items-center justify-center border-2 border-white shadow-[#D4AF37]/20 overflow-hidden">
-                {user?.picture ? (
-                  <img src={user.picture} alt={user.name} className="w-full h-full object-cover" />
+                {imgSrc ? (
+                  // ודא שה-URL תקין (console.log לעיל יסייע)
+                  <img src={imgSrc} alt={user?.name || 'user'} className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-white font-black text-xl drop-shadow-sm">
-                    {user?.name?.charAt(0) || 'H'}
+                    {initials}
                   </span>
                 )}
              </div>
-             
-             {/* כפתור התנתקות צף למובייל (כשלוחצים על התמונה) */}
+
              <button 
                onClick={onLogout}
                className="absolute -bottom-1 -right-1 bg-white p-1.5 rounded-full shadow-md border border-gray-100 text-[#002147] hover:text-red-500 sm:hidden"

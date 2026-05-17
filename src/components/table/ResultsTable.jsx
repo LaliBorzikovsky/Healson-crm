@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle,Tag } from 'lucide-react';
 import TreatmentRow from './TreatmentRow';
 import TreatmentModal from './TreatmentModal';
 import Fuse from 'fuse.js';
@@ -12,10 +12,12 @@ const ResultsTable = ({
   searchTerm = "",
   selectedInsurance = "all",
   selectedDept = "all",
+  selectedSubDept = "all",
   selectedBranch = "all",
   user,
   logAction,
   onDeptsLoaded,
+  onSubDeptsLoaded,
   onBranchesLoaded
 }) => {
   const [data, setData] = useState({ headers: [], rows: [] });
@@ -82,6 +84,16 @@ const ResultsTable = ({
               onDeptsLoaded(uniqueDepts);
             }
           }
+          // שליחת רשימת תתי-מחלקות (קטגורית פריט) ל-App
+          if (onSubDeptsLoaded) {
+            const catIdx = headers.findIndex(h => h && h.trim() === "קטגורית פריט");
+            if (catIdx !== -1) {
+              const uniqueSubDepts = [...new Set(rows.map(r => r[catIdx]?.toString().trim()))]
+                .filter(c => c && c !== "" && c !== "0")
+                .sort();
+              onSubDeptsLoaded(uniqueSubDepts);
+            }
+          }
 
           // שליחת רשימת הסניפים הייחודיים ל-App
           if (onBranchesLoaded) {
@@ -138,12 +150,15 @@ const ResultsTable = ({
       const matchesDept = selectedDept === "all" ||
         row[idx.group]?.toString().trim() === selectedDept;
 
-      // 3. בדיקת התאמה לסניף:
+      // 3. בדיקת התאמה לתת-מחלקה (קטגורית פריט):
+      const matchesSubDept = selectedSubDept === "all" ||
+        row[idx.category]?.toString().trim() === selectedSubDept
+      // 4. בדיקת התאמה לסניף:
       const matchesBranch = selectedBranch === "all" ||
         row[idx.branch]?.toString().trim() === selectedBranch;
 
       // רק שורה שעומדת בכל שלושת התנאים עוברת לשלב החיפוש
-      return matchesInsurance && matchesDept && matchesBranch;
+      return matchesInsurance && matchesDept && matchesSubDept && matchesBranch;
     });
 
     // --- שלב ב': מנוע חיפוש חכם (Fuzzy Search Engine) ---
@@ -158,6 +173,7 @@ const ResultsTable = ({
           { name: 'name', weight: 0.8 },     // שם הטיפול/פריט
           { name: 'code', weight: 0.4 },     // קוד פריט
           { name: 'group', weight: 1.2 },    // קבוצת יומן
+          { name: 'category', weight: 0.3 }, // קטגורית פריט
           { name: 'branch', weight: 0.2 }    // סניף
         ],
         // threshold (סף רגישות): 0.35 מאפשר גמישות לטעויות כתיב קלות (כמו י' חסרה/מיותרת)
@@ -185,7 +201,7 @@ const ResultsTable = ({
     // במידה ולא הוזן טקסט לחיפוש, מוצגות כל התוצאות שעברו את שלב א' בסדר המקורי שלהן
     return results;
 
-  }, [data.rows, searchTerm, selectedInsurance, selectedDept, selectedBranch, idx]);
+  }, [data.rows, searchTerm, selectedInsurance, selectedDept, selectedSubDept, selectedBranch, idx]);
 
   /**
  * מטפל בבחירת שורה בטבלה ושליחת לוג לשרת.
@@ -196,17 +212,17 @@ const ResultsTable = ({
  * handleSelectRow - מטפל בלחיצה על שורה ושליחת הנתונים לתיעוד.
  * @param {Array} row - מערך נתוני השורה מהגיליון.
  */
-const handleSelectRow = (row) => {
-  setSelectedRow(row); 
+  const handleSelectRow = (row) => {
+    setSelectedRow(row);
 
-  if (logAction && user) {
-    logAction(user, "צפייה בטיפול", {
-      itemCode: row[0], 
-      itemName: row[1],
-      doctorName: row[2]
-    });
-  }
-};
+    if (logAction && user) {
+      logAction(user, "צפייה בטיפול", {
+        itemCode: row[0],
+        itemName: row[1],
+        doctorName: row[2]
+      });
+    }
+  };
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center p-20 gap-4">
